@@ -6,9 +6,18 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    # Fork PRs run on GitHub-hosted runners so outside contributors don't spend Instabox credits.
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'instabox-small' }}
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -16,7 +25,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.4
 
       - name: Validate Mintlify docs
         run: bunx @mintlify/cli validate
